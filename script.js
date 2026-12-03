@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (typeof L === 'undefined') {
         const mapEl = document.getElementById('map');
         if (mapEl) {
-            mapEl.innerHTML = '<div style="padding:1.5rem;color:#f0f4f8;font-size:0.9rem;line-height:1.5">Peta gagal dimuat: library Leaflet (CDN) tidak tersedia.<br>Cek koneksi internet / nonaktifkan AdBlock, lalu hard-refresh (Ctrl+Shift+R).<br>Lihat Console (F12) untuk detail error.</div>';
+            mapEl.innerHTML = '<div class="map-error">Peta gagal dimuat: library Leaflet (CDN) tidak tersedia.<br>Cek koneksi internet / nonaktifkan AdBlock, lalu hard-refresh (Ctrl+Shift+R).<br>Lihat Console (F12) untuk detail error.</div>';
         }
         console.error("Leaflet 'L' is undefined. CDN blocked or offline.");
         return;
@@ -75,7 +75,10 @@ document.addEventListener('DOMContentLoaded', () => {
             esriFallback.addTo(map);
         }
     });
-    osmTiles.addTo(map);
+    // OSM menolak tile tanpa header Referer (mis. index.html dibuka langsung
+    // lewat file://) dengan gambar "Access blocked" ber-status HTTP 200, jadi
+    // tileerror di atas tidak terpicu. Di luar http(s) langsung pakai Esri.
+    (location.protocol.startsWith('http') ? osmTiles : esriFallback).addTo(map);
 
     // Leaflet needs correct container size after CSS loads / layout settles
     setTimeout(() => map.invalidateSize(), 200);
@@ -230,11 +233,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const badgeMabims = document.getElementById('badge-mabims');
     const badgeWujudul = document.getElementById('badge-wujudul');
-    const critMabims = document.getElementById('crit-mabims');
-    const critWujudul = document.getElementById('crit-wujudul');
     const sunsetContainer = document.getElementById('sunset-time-container');
     const hijriDisplay = document.getElementById('hijri-display');
     const conjDisplay = document.getElementById('conjunction-display');
+
+    const formError = document.getElementById('form-error');
+    const showError = (msg) => {
+        formError.textContent = msg;
+        formError.hidden = !msg;
+    };
+
+    // Diagram ufuk (skala -5°..15°): posisi bulan dibatasi ke tepi skala,
+    // ditandai lingkaran kosong bila nilainya di luar skala.
+    const skyMoon = document.getElementById('sky-moon');
+    const skyLabel = document.getElementById('sky-moon-label');
+    const drawSky = (alt) => {
+        const clamped = Math.max(-5, Math.min(15, alt));
+        skyMoon.style.setProperty('--alt', clamped);
+        skyMoon.classList.toggle('is-clamped', clamped !== alt);
+        skyLabel.textContent = `${alt.toFixed(2)}°`;
+        skyMoon.hidden = false;
+    };
 
     function animateValue(element, start, end, duration, formatter) {
         let startTimestamp = null;
@@ -261,9 +280,10 @@ document.addEventListener('DOMContentLoaded', () => {
         let dateObj = fp.parseDate(rawDateStr, "d/m/Y");
 
         if (isNaN(lat) || isNaN(lng) || !dateObj) {
-            alert("Harap isi koordinat dan tanggal dengan benar! (Format: dd/mm/yyyy)");
+            showError("Koordinat atau tanggal belum valid. Isi tanggal dengan format dd/mm/yyyy dan koordinat berupa angka.");
             return;
         }
+        showError('');
 
         // --- TIMEZONE ADJUSTMENT FOR INPUT ---
         // Treat input date/time as being in currentTargetzone
@@ -307,22 +327,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 calcTime = sunsetEvent.date;
                 sunsetText = formatTime(calcTime);
                 valSunset.innerHTML = sunsetText;
-                sunsetContainer.style.display = 'flex';
+                sunsetContainer.hidden = false;
 
                 hijriDisplay.textContent = `Hasil perhitungan bulan pada tanggal ${formatDate(calcTime)} pukul ${sunsetText} (Zona Waktu: ${currentTargetzone} UTC ${currentUtcOffset}) di ${lastLocationName} adalah:`;
-                hijriDisplay.style.fontSize = "1rem";
-                hijriDisplay.style.textAlign = "left";
-                hijriDisplay.style.marginTop = "0";
-                hijriDisplay.style.color = "var(--secondary-color)";
             } else {
                 calcTime = dateObj;
-                sunsetContainer.style.display = 'none';
+                sunsetContainer.hidden = true;
 
                 hijriDisplay.textContent = `Hasil perhitungan bulan pada ${formatDate(calcTime)} pukul ${formatTime(calcTime)} (Zona Waktu: ${currentTargetzone} UTC ${currentUtcOffset}) pada ${lastLocationName} adalah:`;
-                hijriDisplay.style.fontSize = "1.1rem";
-                hijriDisplay.style.textAlign = "center";
-                hijriDisplay.style.marginTop = "0";
-                hijriDisplay.style.color = "var(--secondary-color)";
             }
 
             const astroTime = Astronomy.MakeTime(calcTime);
@@ -345,7 +357,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const conjDateStr = formatDate(lastNewMoon.date);
                 const conjTimeStr = formatTime(lastNewMoon.date);
 
-                let conjInfo = `🌑 Waktu konjungsi (ijtimak) terjadi pada tanggal ${conjDateStr} pukul ${conjTimeStr}`;
+                let conjInfo = `Waktu konjungsi (ijtimak) terjadi pada tanggal ${conjDateStr} pukul ${conjTimeStr}`;
 
                 if (nextNewMoon) {
                     const nextDateStr = formatDate(nextNewMoon.date);
@@ -356,15 +368,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 conjInfo += ` (Zona Waktu: ${currentTargetzone} UTC ${currentUtcOffset}).`;
 
                 conjDisplay.textContent = conjInfo;
-                conjDisplay.style.display = "block";
-                conjDisplay.style.textAlign = "left";
-            } else {
-                conjDisplay.style.display = "none";
             }
+            conjDisplay.hidden = !lastNewMoon;
+            drawSky(altitude);
 
             animateValue(valAlt, 0, altitude, 1000, val => Math.abs(val) < 0.01 && val < 0 ? `-0.00°` : `${val.toFixed(2)}°`);
             animateValue(valElong, 0, elongation, 1000, val => `${val.toFixed(2)}°`);
-            animateValue(valAge, 0, ageHours, 1000, val => `${val.toFixed(2)} Jam`);
+            animateValue(valAge, 0, ageHours, 1000, val => `${val.toFixed(2)}&thinsp;<span class="u">Jam</span>`);
 
             let meetMabims = (altitude >= 3.0 && elongation >= 6.4);
             let meetWujudul = (ageHours > 0 && altitude > 0);
@@ -372,26 +382,22 @@ document.addEventListener('DOMContentLoaded', () => {
             if (meetMabims) {
                 badgeMabims.className = 'status-badge meet';
                 badgeMabims.textContent = 'Memenuhi Syarat';
-                critMabims.style.borderColor = 'var(--success)';
             } else {
                 badgeMabims.className = 'status-badge fail';
                 badgeMabims.textContent = 'Tidak Memenuhi';
-                critMabims.style.borderColor = 'var(--danger)';
             }
 
             if (meetWujudul) {
                 badgeWujudul.className = 'status-badge meet';
                 badgeWujudul.textContent = 'Memenuhi Syarat';
-                critWujudul.style.borderColor = 'var(--success)';
             } else {
                 badgeWujudul.className = 'status-badge fail';
                 badgeWujudul.textContent = 'Tidak Memenuhi';
-                critWujudul.style.borderColor = 'var(--danger)';
             }
 
         } catch (error) {
             console.error("Error Detail Astronomy:", error);
-            alert("Gagal melakukan perhitungan ephemeris: " + error.message);
+            showError("Gagal melakukan perhitungan ephemeris: " + error.message);
         }
     });
 });

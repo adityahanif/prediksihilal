@@ -5,12 +5,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Prediksi Hilal</title>
+    <meta name="description" content="Hitung tinggi bulan, elongasi, dan umur hilal saat matahari terbenam di lokasi mana pun, lengkap dengan kriteria MABIMS dan Wujudul Hilal.">
     <meta name="referrer" content="no-referrer-when-downgrade">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Geologica:wght,SHRP@300..400,0..100&display=swap" rel="stylesheet">
 
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -21,114 +22,126 @@
     <!-- Leaflet Control Geocoder (Search Box) - pinned to stable v2 API -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-control-geocoder@2.4.0/dist/Control.Geocoder.css" />
 
-    <link rel="stylesheet" href="style.css?v=8">
+    <link rel="stylesheet" href="style.css?v=16">
     <link rel="icon" type="image/png" href="favicon.png">
 </head>
 
 <body>
-    <div class="background-animation"></div>
-
-    <main class="container">
-        <header class="header">
-            <h1>Prediksi<span class="highlight">Hilal</span></h1>
-            <p>Perhitungan Tinggi Bulan, Elongasi, dan Umur Hilal Akurat</p>
-            <p id="current-date-info" class="current-date-display">--</p>
-        </header>
-
-        <div class="grid">
-            <!-- Left Panel: Inputs and Map -->
-            <section class="panel input-panel">
-                <div class="card">
-                    <h2>Waktu & Lokasi Pengamatan</h2>
-                    <form id="calc-form">
-                        <div class="form-group">
-                            <label for="date-input">Tanggal Pengamatan<span id="tz-info"
-                                    style="font-size: 0.8rem; color: var(--secondary-color); margin-left: 0.5rem;">[Zona
-                                    Waktu:
-                                    Mendeteksi...]</span></label>
-                            <input type="text" id="date-input" placeholder="10/06/2026" required>
-                        </div>
-
-                        <div class="map-container">
-                            <label>Pilih Lokasi pada Peta</label>
-                            <div id="map"></div>
-                        </div>
-
-                        <div class="coordinates-grid">
-                            <div class="form-group">
-                                <label for="lat-input">Latitude (Lintang)</label>
-                                <input type="number" id="lat-input" step="any" placeholder="-6.175500" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="lng-input">Longitude (Bujur)</label>
-                                <input type="number" id="lng-input" step="any" placeholder="106.827171" required>
-                            </div>
-                        </div>
-
-                        <button type="submit" class="btn-calculate">Hitung Ketinggian Bulan</button>
-                    </form>
-                </div>
-            </section>
-
-            <!-- Right Panel: Results -->
-            <section class="panel result-panel">
-                <div class="card glass-card">
-                    <h2>Hasil Perhitungan</h2>
-                    <p id="hijri-display" class="hijri-text">--</p>
-
-                    <div class="result-grid">
-                        <div class="result-item">
-                            <span class="icon">📐</span>
-                            <span class="label">Ketinggian Bulan (Altitude)</span>
-                            <span class="value" id="val-altitude">--°</span>
-                        </div>
-                        <div class="result-item">
-                            <span class="icon">✨</span>
-                            <span class="label">Derajat Elongasi</span>
-                            <span class="value" id="val-elongation">--°</span>
-                        </div>
-                        <div class="result-item">
-                            <span class="icon">⏳</span>
-                            <span class="label">Umur Bulan (Sejak Konjungsi)</span>
-                            <span class="value" id="val-age">-- Jam</span>
-                        </div>
-                        <div class="result-item" style="display: none;" id="sunset-time-container">
-                            <span class="icon">🌅</span>
-                            <span class="label">Waktu Terbenam Matahari</span>
-                            <span class="value" id="val-sunset">--:--</span>
-                        </div>
-                    </div>
-
-                    <p id="conjunction-display"
-                        style="display: none; margin-top: 1rem; color: var(--secondary-color); font-size: 0.95rem;"></p>
-
-                    <div class="criteria-box">
-                        <h3>Referensi Kriteria Visibilitas</h3>
-                        <div class="criteria-item" id="crit-mabims">
-                            <div class="crit-header">
-                                <strong>MABIMS (Baru)</strong>
-                                <span class="status-badge" id="badge-mabims">Menunggu...</span>
-                            </div>
-                            <p>Syarat: Elevasi > 3° dan Elongasi > 6.4°</p>
-                        </div>
-                        <div class="criteria-item" id="crit-wujudul">
-                            <div class="crit-header">
-                                <strong>Wujudul Hilal</strong>
-                                <span class="status-badge" id="badge-wujudul">Menunggu...</span>
-                            </div>
-                            <p>Syarat: Konjungsi terjadi sebelum ghurub (Matahari terbenam) & Bulan berada di atas
-                                horizon (Elevasi > 0°) saat ghurub.</p>
-                        </div>
-                        <p class="note"><em>* Hasil di atas dihitung secara astronomik murni sesuai tanggal dan lokasi yang Anda
-                                tentukan dengan waktu pengamatan pada saat "Matahari Terbenam" setempat.</em></p>
-                    </div>
-                </div>
-            </section>
+    <header class="topbar container">
+        <div class="brand">
+            <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M21 4a12 12 0 1 0 7 21.5A10 10 0 0 1 21 4z" />
+            </svg>
+            <div>
+                <h1>Prediksi Hilal</h1>
+                <p class="brand-sub">Perhitungan Tinggi Bulan, Elongasi, dan Umur Hilal Akurat</p>
+            </div>
         </div>
-        <footer class="footer-credit">
-            Made by Aditya Hanif &copy; 2026
-        </footer>
+        <p id="current-date-info" class="today">&nbsp;</p>
+    </header>
+
+    <main class="container workbench">
+        <!-- Left Panel: Inputs and Map -->
+        <section class="panel ticks input-panel" aria-labelledby="input-title">
+            <h2 id="input-title">Waktu &amp; Lokasi Pengamatan</h2>
+            <form id="calc-form" novalidate>
+                <div class="field">
+                    <label for="date-input">Tanggal Pengamatan</label>
+                    <input type="text" id="date-input" placeholder="10/06/2026" autocomplete="off" required>
+                    <p id="tz-info" class="helper">[Zona Waktu: Mendeteksi…]</p>
+                </div>
+
+                <div class="field">
+                    <span class="label" id="map-label">Pilih Lokasi pada Peta</span>
+                    <div id="map" aria-labelledby="map-label"></div>
+                </div>
+
+                <div class="coords">
+                    <div class="field">
+                        <label for="lat-input">Latitude (Lintang)</label>
+                        <input type="number" id="lat-input" step="any" inputmode="decimal" placeholder="-6.175500" required>
+                    </div>
+                    <div class="field">
+                        <label for="lng-input">Longitude (Bujur)</label>
+                        <input type="number" id="lng-input" step="any" inputmode="decimal" placeholder="106.827171" required>
+                    </div>
+                </div>
+
+                <p id="form-error" class="form-error" role="alert" hidden></p>
+                <button type="submit" class="btn-calculate">Hitung Ketinggian Bulan</button>
+            </form>
+        </section>
+
+        <!-- Right Panel: Results -->
+        <section class="panel ticks result-panel" aria-labelledby="result-title">
+            <h2 id="result-title">Hasil Perhitungan</h2>
+            <p id="hijri-display" class="context">Pilih tanggal dan lokasi, lalu tekan Hitung Ketinggian Bulan.</p>
+
+            <figure class="sky">
+                <div class="sky-chart" role="img" aria-labelledby="sky-caption">
+                    <div class="sky-ground"></div>
+                    <div class="sky-line" style="--alt: 15"><span class="sky-tick">15°</span></div>
+                    <div class="sky-line" style="--alt: 10"><span class="sky-tick">10°</span></div>
+                    <div class="sky-line" style="--alt: 5"><span class="sky-tick">5°</span></div>
+                    <div class="sky-line is-threshold" style="--alt: 3"><span class="sky-note">Elevasi 3° (MABIMS)</span></div>
+                    <div class="sky-line is-horizon" style="--alt: 0"><span class="sky-tick">0°</span><span class="sky-note">Ufuk</span></div>
+                    <div class="sky-line is-edge" style="--alt: -5"><span class="sky-tick">−5°</span></div>
+                    <div id="sky-moon" class="sky-moon" hidden><span id="sky-moon-label"></span></div>
+                </div>
+                <figcaption id="sky-caption">Ketinggian bulan terhadap ufuk saat matahari terbenam, skala −5° sampai 15°.</figcaption>
+            </figure>
+
+            <dl class="readout">
+                <div>
+                    <dt>Ketinggian Bulan (Altitude)</dt>
+                    <dd id="val-altitude">--°</dd>
+                </div>
+                <div>
+                    <dt>Derajat Elongasi</dt>
+                    <dd id="val-elongation">--°</dd>
+                </div>
+                <div>
+                    <dt>Umur Bulan (Sejak Konjungsi)</dt>
+                    <dd id="val-age">-- Jam</dd>
+                </div>
+                <div id="sunset-time-container">
+                    <dt>Waktu Terbenam Matahari</dt>
+                    <dd id="val-sunset">--:--</dd>
+                </div>
+            </dl>
+
+            <p id="conjunction-display" class="conjunction" hidden></p>
+
+            <div class="criteria">
+                <h3>Referensi Kriteria Visibilitas</h3>
+                <div class="criterion" id="crit-mabims">
+                    <div class="criterion-head">
+                        <strong>MABIMS (Baru)</strong>
+                        <span class="status-badge" id="badge-mabims" role="status">Menunggu…</span>
+                    </div>
+                    <p>Syarat: Elevasi &gt; 3° dan Elongasi &gt; 6.4°</p>
+                </div>
+                <div class="criterion" id="crit-wujudul">
+                    <div class="criterion-head">
+                        <strong>Wujudul Hilal</strong>
+                        <span class="status-badge" id="badge-wujudul" role="status">Menunggu…</span>
+                    </div>
+                    <p>Syarat: Konjungsi terjadi sebelum ghurub (Matahari terbenam) &amp; Bulan berada di atas
+                        horizon (Elevasi &gt; 0°) saat ghurub.</p>
+                </div>
+                <p class="note"><em>* Hasil di atas dihitung secara astronomik murni sesuai tanggal dan lokasi yang Anda
+                        tentukan dengan waktu pengamatan pada saat “Matahari Terbenam” setempat.</em></p>
+            </div>
+        </section>
     </main>
+
+    <footer class="container footer-credit">
+        <blockquote class="verse">
+            <p>“Dan telah Kami tetapkan tempat peredaran bagi bulan, sehingga (setelah ia sampai ke tempat peredaran yang terakhir) kembalilah ia seperti bentuk tandan yang tua. Tidaklah mungkin bagi matahari mengejar bulan dan malam pun tidak dapat mendahului siang. Masing-masing beredar pada garis edarnya.”</p>
+            <cite>QS. Yasin [36]: 39–40</cite>
+        </blockquote>
+        <p>Made by Aditya Hanif &copy; 2026</p>
+    </footer>
 
     <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
@@ -141,7 +154,7 @@
     <!-- Astronomy Engine JS (Offline Local Copy) -->
     <script src="astronomy.browser.min.js"></script>
     <!-- Main Script -->
-    <script src="script.js?v=8"></script>
+    <script src="script.js?v=10"></script>
 </body>
 
 </html>
